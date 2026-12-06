@@ -1,0 +1,9 @@
+# arbora fleet onboarding entry for one connector.
+{
+  "connector": "public-cameras-mcp",
+  "server": "public-cameras-mcp",
+  "transport": "streamable-http",
+  "url": "http://public-cameras-mcp.apps.svc/mcp",
+  "namespaces": "lazy",
+  "coverage_gate": "ARBORA-FLEET-R060"
+}
