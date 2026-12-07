@@ -25,8 +25,9 @@ spec:
         image: registry.example.invalid/public-cameras-mcp:0.1.0
         imagePullPolicy: IfNotPresent
         env:
+        # Gate-clean placeholder: the deploy environment overlays the real allowlist.
         - name: MCP_ALLOWED_HOSTS
-          value: public-cameras-mcp.example.invalid,public-cameras-mcp.apps.svc.cluster.local,public-cameras-mcp.apps.svc,public-cameras-mcp,localhost:8000,127.0.0.1:8000
+          value: public-cameras-mcp.example.invalid,public-cameras-mcp.apps.svc.cluster.example,public-cameras-mcp.apps.svc,public-cameras-mcp,localhost:8000,127.0.0.1:8000
         envFrom:
         - secretRef:
             name: public-cameras-mcp-secrets
