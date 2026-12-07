@@ -16,7 +16,7 @@ The landed catalog set is extensible and named by the spec: WSDOT
 (`data.wsdot.wa.gov`), DelDOT (`tmc.deldot.gov`) and Statens vegvesen
 (`ogckart-sn1.atlas.vegvesen.no`). Each catalogued camera becomes one
 `Camera` fact of the medulla geospatial-v1 vocabulary through the declared
-source mapping — the connector never re-declares a domain class, models
+source mapping — the connector never redeclares a domain class, models
 cameras (infrastructure, never people), serves the frame or stream URLs the
 catalogs name without ever fetching, bundling or archiving frames, and
 leaves bounded sweeps, durable receipts and the retention window to the SDK

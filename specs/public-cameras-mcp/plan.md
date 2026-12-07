@@ -53,6 +53,6 @@ connector, which serves URLs only.
 The streams roll up onto medulla's geospatial-v1 `:Camera` through the
 `ontology_class` hint in `public_cameras_mcp/connector_sources.py`; the
 package ontology holds only this connector's sync-lifecycle bookkeeping and
-never re-declares a domain class. Binding contracts: medulla
+never redeclares a domain class. Binding contracts: medulla
 `specs/geospatial-world-model/contracts/connector-geospatial-mapping.md` and
 scion-sdk `specs/scion-source-ingest/contracts/geospatial-live-feed.md`.

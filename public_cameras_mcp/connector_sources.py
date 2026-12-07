@@ -3,7 +3,7 @@
 The public-camera streams map onto the medulla geospatial-v1 vocabulary: one
 catalogued camera becomes one :Camera (MEDULLA-GEOSPATIAL-R001; the mapping
 contract's rule 2 — "assets are assets", and a public camera is :Camera)
-through the `ontology_class` hint, never by re-declaring the class here. One
+through the `ontology_class` hint, never by redeclaring the class here. One
 stream is declared per landed catalog, each with its own record shape: the
 declared field carries the catalog mark (:registeredMark from the catalog's
 camera id — the entity-resolution key); the camera's pose is a coarse

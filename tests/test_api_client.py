@@ -59,7 +59,11 @@ def _source_entries(sources: tuple[dict[str, Any], ...]) -> list[dict[str, Any]]
 
 
 def _catalog_document(source: str) -> dict[str, Any]:
-    return {"wsdot": WSDOT_DOCUMENT, "deldot": DELDOT_DOCUMENT, "vegvesen": VEGVESSEN_DOCUMENT}[source]
+    return {
+        "wsdot": WSDOT_DOCUMENT,
+        "deldot": DELDOT_DOCUMENT,
+        "vegvesen": VEGVESSEN_DOCUMENT,
+    }[source]
 
 
 # spec: CONN-PUBLIC-CAMERAS-MCP-R001
@@ -74,14 +78,25 @@ def test_the_camera_catalog_reads_its_document() -> None:
 
     companion = MagicMock()
     Api(companion).get_camera_catalog("deldot")
-    companion.get.assert_called_once_with("https://tmc.deldot.gov/json/videocamera.json")
+    companion.get.assert_called_once_with(
+        "https://tmc.deldot.gov/json/videocamera.json"
+    )
 
 
 # spec: CONN-PUBLIC-CAMERAS-MCP-R001
 @pytest.mark.spec("CONN-PUBLIC-CAMERAS-MCP-R001")
 @pytest.mark.parametrize(
     "source",
-    ["../etc/passwd", "WSDOT", "wsdot ", "", "wsdot/extra", "wsdot?x=1", "wsdot#frag", "camera"],
+    [
+        "../etc/passwd",
+        "WSDOT",
+        "wsdot ",
+        "",
+        "wsdot/extra",
+        "wsdot?x=1",
+        "wsdot#frag",
+        "camera",
+    ],
 )
 def test_a_source_outside_the_landed_catalog_table_refuses(source: str) -> None:
     api = Api(MagicMock())
@@ -111,7 +126,11 @@ def test_a_camera_id_outside_the_character_set_refuses(camera_id: str) -> None:
     [
         ("wsdot", "4163", "https://images.wsdot.wa.gov/nw/04163.jpg"),
         ("deldot", "DE-014", "https://video.deldot.gov/live/de014/playlist.m3u8"),
-        ("vegvesen", "010100001", "https://kamera.atlas.vegvesen.no/api/images/010100001"),
+        (
+            "vegvesen",
+            "010100001",
+            "https://kamera.atlas.vegvesen.no/api/images/010100001",
+        ),
     ],
 )
 def test_the_frame_read_returns_the_url_the_catalog_names(
@@ -190,7 +209,7 @@ def test_the_ontology_declares_only_sync_bookkeeping() -> None:
         ":Track a",
         ":Person a",
     ):
-        assert domain_class not in body, f"the connector re-declares {domain_class}"
+        assert domain_class not in body, f"the connector redeclares {domain_class}"
 
 
 # spec: CONN-PUBLIC-CAMERAS-MCP-R004

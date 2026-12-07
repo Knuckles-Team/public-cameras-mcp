@@ -16,7 +16,7 @@ path. The catalog set is extensible: a landing adds one row to the guarded
 catalog table below and its declared source in
 :mod:`public_cameras_mcp.connector_sources`; the spec names the landed feeds.
 Each camera becomes one :Camera fact of the medulla geospatial-v1 vocabulary
-through the declared source mapping; the connector never re-declares a domain
+through the declared source mapping; the connector never redeclares a domain
 class (CONN-PUBLIC-CAMERAS-MCP-R001/R002). The surface serves the catalogs
 and the frame or stream URLs the catalogs name — it never fetches, bundles
 or archives frames (the God's Eye View frame proxy is a separate surface,
@@ -144,6 +144,4 @@ class Api:
                     url = _at(record, catalog.frame_field)
                     if isinstance(url, str) and url.strip():
                         return url
-        raise ValueError(
-            f"the {source} catalog names no camera with id {camera_id!r}"
-        )
+        raise ValueError(f"the {source} catalog names no camera with id {camera_id!r}")
