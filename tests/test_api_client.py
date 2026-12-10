@@ -110,7 +110,17 @@ def test_a_source_outside_the_landed_catalog_table_refuses(source: str) -> None:
 @pytest.mark.spec("CONN-PUBLIC-CAMERAS-MCP-R001")
 @pytest.mark.parametrize(
     "camera_id",
-    ["../etc/passwd", "cam id", "", "cam/id", ".hidden", "id?x=1", "id#frag", "i" * 81],
+    [
+        "../etc/passwd",
+        "cam id",
+        "",
+        "cam/id",
+        ".hidden",
+        "id?x=1",
+        "id#frag",
+        "i" * 81,
+        "cam1\n",
+    ],
 )
 def test_a_camera_id_outside_the_character_set_refuses(camera_id: str) -> None:
     http = MagicMock()

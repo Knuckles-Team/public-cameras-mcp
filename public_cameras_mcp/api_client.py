@@ -32,7 +32,7 @@ from typing import Any
 # A camera id as the landed catalogs spell it: alphanumerics with dots,
 # underscores and hyphens, bounded in length. The character set is the
 # id-injection guard: nothing outside it reaches a lookup or a URL.
-_CAMERA_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$")
+_CAMERA_ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,79}")
 
 
 @dataclass(frozen=True)
@@ -133,7 +133,7 @@ class Api:
         name refuses after the read.
         """
         catalog = self._catalog(source)
-        if not _CAMERA_ID.match(camera_id):
+        if not _CAMERA_ID.fullmatch(camera_id):
             raise ValueError(f"camera id {camera_id!r} is not a catalog camera id")
         document = self._http.get(catalog.url()).json()
         records = _at(document, catalog.records_path)
