@@ -30,6 +30,10 @@ CONTRACTS = (
                         "UNKNOWN_SOURCE",
                         "the source names no landed public-camera catalog",
                     ),
+                    Refusal(
+                        "FEED_NOT_DECODABLE",
+                        "the catalog body is not decodable as the charset the response declares or as strict UTF-8",
+                    ),
                 ),
             ),
             ToolStep(
@@ -48,6 +52,10 @@ CONTRACTS = (
                     Refusal(
                         "UNKNOWN_CAMERA",
                         "the catalog names no camera with that id",
+                    ),
+                    Refusal(
+                        "FEED_NOT_DECODABLE",
+                        "the catalog body is not decodable as the charset the response declares or as strict UTF-8",
                     ),
                 ),
             ),

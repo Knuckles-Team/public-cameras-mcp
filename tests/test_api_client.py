@@ -2,17 +2,29 @@
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 from typing import Any
 from unittest.mock import MagicMock
 
+import httpx
 import pytest
 
-from public_cameras_mcp.api_client import Api
+from public_cameras_mcp.api_client import Api, FeedNotDecodable
 from public_cameras_mcp.connector_contracts import LOCATIONS
 from public_cameras_mcp.connector_sources import SOURCES
 
 PKG = Path(__file__).resolve().parents[1] / "public_cameras_mcp"
+RECORDED_WSDOT = (
+    Path(__file__).resolve().parent / "fixtures" / "wsdot-cameras-recorded.bin"
+)
+
+
+def _response(body: bytes, content_type: str | None = None) -> httpx.Response:
+    """The response the SDK-governed client hands back for one GET."""
+    headers = {} if content_type is None else {"Content-Type": content_type}
+    return httpx.Response(200, headers=headers, content=body)
+
 
 WSDOT_DOCUMENT = {
     "features": [
@@ -70,6 +82,7 @@ def _catalog_document(source: str) -> dict[str, Any]:
 @pytest.mark.spec("CONN-PUBLIC-CAMERAS-MCP-R001")
 def test_the_camera_catalog_reads_its_document() -> None:
     http = MagicMock()
+    http.get.return_value = _response(json.dumps(WSDOT_DOCUMENT).encode("utf-8"))
     api = Api(http)
 
     api.get_camera_catalog("wsdot")
@@ -77,6 +90,7 @@ def test_the_camera_catalog_reads_its_document() -> None:
     http.get.assert_called_once_with("/travelcenter/Cameras.json")
 
     companion = MagicMock()
+    companion.get.return_value = _response(json.dumps(DELDOT_DOCUMENT).encode("utf-8"))
     Api(companion).get_camera_catalog("deldot")
     companion.get.assert_called_once_with(
         "https://tmc.deldot.gov/json/videocamera.json"
@@ -147,7 +161,9 @@ def test_the_frame_read_returns_the_url_the_catalog_names(
     source: str, camera_id: str, frame_url: str
 ) -> None:
     http = MagicMock()
-    http.get.return_value.json.return_value = _catalog_document(source)
+    http.get.return_value = _response(
+        json.dumps(_catalog_document(source)).encode("utf-8")
+    )
 
     assert Api(http).get_camera_frame(source, camera_id) == frame_url
 
@@ -156,10 +172,92 @@ def test_the_frame_read_returns_the_url_the_catalog_names(
 @pytest.mark.spec("CONN-PUBLIC-CAMERAS-MCP-R001")
 def test_a_camera_the_catalog_does_not_name_refuses() -> None:
     http = MagicMock()
-    http.get.return_value.json.return_value = WSDOT_DOCUMENT
+    http.get.return_value = _response(json.dumps(WSDOT_DOCUMENT).encode("utf-8"))
 
     with pytest.raises(ValueError):
         Api(http).get_camera_frame("wsdot", "999999")
+
+
+# spec: CONN-PUBLIC-CAMERAS-MCP-R001.1
+@pytest.mark.spec("CONN-PUBLIC-CAMERAS-MCP-R001.1")
+def test_the_recorded_non_utf8_feed_refuses_by_name() -> None:
+    # The recorded feed is the landed wsdot catalog as the server serves it:
+    # no charset in the Content-Type and bytes that are not UTF-8.
+    http = MagicMock()
+    http.get.return_value = _response(RECORDED_WSDOT.read_bytes())
+
+    with pytest.raises(FeedNotDecodable) as refusal:
+        Api(http).get_camera_catalog("wsdot")
+
+    assert refusal.value.code == "FEED_NOT_DECODABLE"
+    assert "FEED_NOT_DECODABLE" in str(refusal.value)
+    assert isinstance(refusal.value.__cause__, UnicodeDecodeError)
+    # The named refusal never carries feed text.
+    assert "Carlson" not in str(refusal.value)
+    # The frame read decodes the same document and refuses the same way.
+    with pytest.raises(FeedNotDecodable):
+        Api(http).get_camera_frame("wsdot", "9840")
+
+
+# spec: CONN-PUBLIC-CAMERAS-MCP-R001.1
+@pytest.mark.spec("CONN-PUBLIC-CAMERAS-MCP-R001.1")
+def test_a_declared_charset_decodes_the_recorded_feed() -> None:
+    http = MagicMock()
+    http.get.return_value = _response(
+        RECORDED_WSDOT.read_bytes(), "application/json; charset=windows-1252"
+    )
+
+    document = Api(http).get_camera_catalog("wsdot")
+    frame_url = Api(http).get_camera_frame("wsdot", "9840")
+
+    titles = [
+        feature["attributes"]["CameraTitle"]
+        for feature in document["features"]
+        if "Carlson" in feature["attributes"]["CameraTitle"]
+    ]
+    assert "Ed Carlson Memorial – S Lewis County\xa0Airport East" in titles
+    assert frame_url == "https://images.wsdot.wa.gov/airports/toledoeast.jpg"
+
+
+# spec: CONN-PUBLIC-CAMERAS-MCP-R001.1
+@pytest.mark.spec("CONN-PUBLIC-CAMERAS-MCP-R001.1")
+def test_an_unknown_declared_charset_refuses() -> None:
+    http = MagicMock()
+    http.get.return_value = _response(
+        b'{"features": []}', "application/json; charset=not-a-real-charset"
+    )
+
+    with pytest.raises(FeedNotDecodable) as refusal:
+        Api(http).get_camera_catalog("wsdot")
+
+    assert isinstance(refusal.value.__cause__, LookupError)
+
+
+# spec: CONN-PUBLIC-CAMERAS-MCP-R001.1
+@pytest.mark.spec("CONN-PUBLIC-CAMERAS-MCP-R001.1")
+@pytest.mark.parametrize("content_type", [None, "application/json"])
+def test_strict_utf8_decodes_a_feed_that_declares_no_charset(
+    content_type: str | None,
+) -> None:
+    document = {"features": [{"attributes": {"CameraTitle": "Ærøbroen – Æ"}}]}
+    http = MagicMock()
+    http.get.return_value = _response(
+        json.dumps(document, ensure_ascii=False).encode("utf-8"), content_type
+    )
+
+    assert Api(http).get_camera_catalog("wsdot") == document
+
+
+# spec: CONN-PUBLIC-CAMERAS-MCP-R001.1
+@pytest.mark.spec("CONN-PUBLIC-CAMERAS-MCP-R001.1")
+def test_a_leading_byte_order_mark_is_ignored() -> None:
+    document = {"features": []}
+    http = MagicMock()
+    http.get.return_value = _response(
+        b"\xef\xbb\xbf" + json.dumps(document).encode("utf-8")
+    )
+
+    assert Api(http).get_camera_catalog("wsdot") == document
 
 
 # spec: CONN-PUBLIC-CAMERAS-MCP-R002

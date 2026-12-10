@@ -12,7 +12,11 @@ keyless JSON documents, one feed per catalog, each catalog on its own host:
   road-camera catalog as an OGC API GeoJSON feature document.
 
 The catalogs are public documents — read-only, no authentication, no write
-path. The catalog set is extensible: a landing adds one row to the guarded
+path. A catalog body decodes by the charset the response declares, else by
+strict UTF-8; a body that fails refuses ``FEED_NOT_DECODABLE`` and the
+surface never substitutes replacement characters or guesses a charset
+(:class:`FeedNotDecodable`, CONN-PUBLIC-CAMERAS-MCP-R001.1). The catalog
+set is extensible: a landing adds one row to the guarded
 catalog table below and its declared source in
 :mod:`public_cameras_mcp.connector_sources`; the spec names the landed feeds.
 Each camera becomes one :Camera fact of the medulla geospatial-v1 vocabulary
@@ -25,6 +29,7 @@ out of this connector's scope).
 
 from __future__ import annotations
 
+import json
 import re
 from dataclasses import dataclass
 from typing import Any
@@ -33,6 +38,53 @@ from typing import Any
 # underscores and hyphens, bounded in length. The character set is the
 # id-injection guard: nothing outside it reaches a lookup or a URL.
 _CAMERA_ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,79}")
+
+
+class FeedNotDecodable(ValueError):
+    """A catalog body that no documented decode accepts (CONN-PUBLIC-CAMERAS-MCP-R001.1).
+
+    The named refusal ``FEED_NOT_DECODABLE``: the body failed the charset the
+    response declared, or strict UTF-8 when it declared none. The message
+    names the refusal and never carries feed text.
+    """
+
+    code = "FEED_NOT_DECODABLE"
+
+    def __init__(self) -> None:
+        super().__init__(
+            f"{self.code}: the catalog body is not decodable as the charset "
+            "the response declares or as strict UTF-8"
+        )
+
+
+def _declared_charset(response: Any) -> str | None:
+    """The charset the response's Content-Type declares, or ``None``."""
+    content_type = response.headers.get("content-type", "")
+    for parameter in content_type.split(";")[1:]:
+        name, _, value = parameter.partition("=")
+        if name.strip().lower() == "charset":
+            charset = value.strip().strip('"')
+            return charset or None
+    return None
+
+
+def _read_document(response: Any) -> dict[str, Any]:
+    """Decode one catalog response body and parse it as JSON.
+
+    The charset contract (CONN-PUBLIC-CAMERAS-MCP-R001.1): the body decodes
+    with the charset the response's Content-Type declares; when it declares
+    none, with strict UTF-8, the canonical JSON encoding, ignoring one
+    leading byte-order mark as a JSON parser does. A body that fails its
+    decode, or a charset the runtime does not know, refuses
+    ``FEED_NOT_DECODABLE``. No decode ever substitutes replacement
+    characters and no code path guesses a charset.
+    """
+    charset = _declared_charset(response) or "utf-8"
+    try:
+        text = response.content.decode(charset)
+    except (LookupError, UnicodeDecodeError) as exc:
+        raise FeedNotDecodable from exc
+    return json.loads(text.removeprefix("\ufeff"))
 
 
 @dataclass(frozen=True)
@@ -119,7 +171,7 @@ class Api:
         vegvesen). Read-only: the catalogs are public documents; a source
         outside the landed catalog table refuses before any request.
         """
-        return self._http.get(self._catalog(source).url()).json()
+        return _read_document(self._http.get(self._catalog(source).url()))
 
     def get_camera_frame(self, source: str, camera_id: str) -> str:
         """Read the frame or stream URL one catalog names for one camera.
@@ -135,7 +187,7 @@ class Api:
         catalog = self._catalog(source)
         if not _CAMERA_ID.fullmatch(camera_id):
             raise ValueError(f"camera id {camera_id!r} is not a catalog camera id")
-        document = self._http.get(catalog.url()).json()
+        document = _read_document(self._http.get(catalog.url()))
         records = _at(document, catalog.records_path)
         if isinstance(records, list):
             for record in records:
