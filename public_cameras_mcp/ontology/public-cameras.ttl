@@ -1,0 +1,28 @@
+@prefix : <https://knuckles-team.github.io/ontology/connector/public-cameras#> .
+@prefix core: <https://knuckles-team.github.io/ontology/core#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+
+# public-cameras-mcp ontology — this connector's OWN admin/lifecycle record.
+# It does NOT redeclare the geospatial domain classes: the public-camera
+# streams map onto medulla's geospatial-v1 :Camera (geospatial-v1.ttl,
+# MEDULLA-GEOSPATIAL-R001) through `public_cameras_mcp.connector_sources`'s
+# `ontology_class` hint — never by duplicating the class here. See
+# CONN-PUBLIC-CAMERAS-MCP-R003 and the binding contracts: medulla
+# specs/geospatial-world-model/contracts/connector-geospatial-mapping.md and
+# scion-sdk specs/scion-source-ingest/contracts/geospatial-live-feed.md.
+#
+# Ethics boundary: this connector models cameras — infrastructure published
+# by public authorities — only. No stream maps onto a person class and no
+# record names a natural person as its subject (CONN-PUBLIC-CAMERAS-MCP-R004).
+
+:PublicCamerasSyncRun a owl:Class ;
+    rdfs:subClassOf core:Event ;
+    rdfs:label "Public Cameras Sync Run" ;
+    rdfs:comment "One bounded sweep of a public-camera catalog: a durable record of the ask and its checkpoint, not the ingested data itself." .
+
+:syncsStream a owl:ObjectProperty ;
+    rdfs:label "syncs stream" ;
+    rdfs:comment "Links a Public Cameras SyncRun to the catalog it swept (e.g. wsdot, deldot, vegvesen)." ;
+    rdfs:domain :PublicCamerasSyncRun ;
+    rdfs:range core:Event .
