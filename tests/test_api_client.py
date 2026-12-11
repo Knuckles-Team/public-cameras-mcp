@@ -7,6 +7,7 @@ from typing import Any
 from unittest.mock import MagicMock
 
 import pytest
+from scion_sdk.exceptions import RefusalError
 
 from public_cameras_mcp.api_client import Api
 from public_cameras_mcp.connector_contracts import LOCATIONS
@@ -100,10 +101,12 @@ def test_the_camera_catalog_reads_its_document() -> None:
 )
 def test_a_source_outside_the_landed_catalog_table_refuses(source: str) -> None:
     api = Api(MagicMock())
-    with pytest.raises(ValueError):
+    with pytest.raises(RefusalError) as caught:
         api.get_camera_catalog(source)
-    with pytest.raises(ValueError):
+    assert caught.value.reason == "UNKNOWN_SOURCE"
+    with pytest.raises(RefusalError) as caught:
         api.get_camera_frame(source, "4163")
+    assert caught.value.reason == "UNKNOWN_SOURCE"
 
 
 # spec: CONN-PUBLIC-CAMERAS-MCP-R001
@@ -124,8 +127,9 @@ def test_a_source_outside_the_landed_catalog_table_refuses(source: str) -> None:
 )
 def test_a_camera_id_outside_the_character_set_refuses(camera_id: str) -> None:
     http = MagicMock()
-    with pytest.raises(ValueError):
+    with pytest.raises(RefusalError) as caught:
         Api(http).get_camera_frame("wsdot", camera_id)
+    assert caught.value.reason == "BAD_CAMERA_ID"
     http.get.assert_not_called()
 
 
@@ -158,8 +162,9 @@ def test_a_camera_the_catalog_does_not_name_refuses() -> None:
     http = MagicMock()
     http.get.return_value.json.return_value = WSDOT_DOCUMENT
 
-    with pytest.raises(ValueError):
+    with pytest.raises(RefusalError) as caught:
         Api(http).get_camera_frame("wsdot", "999999")
+    assert caught.value.reason == "UNKNOWN_CAMERA"
 
 
 # spec: CONN-PUBLIC-CAMERAS-MCP-R002

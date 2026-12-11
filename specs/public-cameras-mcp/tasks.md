@@ -8,3 +8,4 @@ Each task line reads `- [ ] T001 [P] [US1] <ID>-R012.4 description`. One task pe
 - [x] T002 [US3] CONN-PUBLIC-CAMERAS-MCP-R002 The declared sources map onto the geospatial Camera class.
 - [x] T003 [US3] CONN-PUBLIC-CAMERAS-MCP-R003 The ontology declares lifecycle bookkeeping only.
 - [x] T004 [US4] CONN-PUBLIC-CAMERAS-MCP-R004 The ethics boundary: cameras, never people.
+- [x] T005 [US1] CONN-PUBLIC-CAMERAS-MCP-R005 Serve the scion-sdk 0.16 line: move the pin, relock, and bind the test.
