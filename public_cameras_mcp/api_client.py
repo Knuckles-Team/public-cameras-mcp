@@ -29,6 +29,8 @@ import re
 from dataclasses import dataclass
 from typing import Any
 
+from scion_sdk.exceptions import RefusalError
+
 # A camera id as the landed catalogs spell it: alphanumerics with dots,
 # underscores and hyphens, bounded in length. The character set is the
 # id-injection guard: nothing outside it reaches a lookup or a URL.
@@ -106,9 +108,10 @@ class Api:
     def _catalog(self, source: str) -> _Catalog:
         catalog = CATALOGS.get(source)
         if catalog is None:
-            raise ValueError(
+            raise RefusalError(
+                "UNKNOWN_SOURCE",
                 f"source {source!r} is not a landed public-camera catalog "
-                f"(landed: {', '.join(sorted(CATALOGS))})"
+                f"(landed: {', '.join(sorted(CATALOGS))})",
             )
         return catalog
 
@@ -134,7 +137,9 @@ class Api:
         """
         catalog = self._catalog(source)
         if not _CAMERA_ID.fullmatch(camera_id):
-            raise ValueError(f"camera id {camera_id!r} is not a catalog camera id")
+            raise RefusalError(
+                "BAD_CAMERA_ID", f"camera id {camera_id!r} is not a catalog camera id"
+            )
         document = self._http.get(catalog.url()).json()
         records = _at(document, catalog.records_path)
         if isinstance(records, list):
@@ -144,4 +149,7 @@ class Api:
                     url = _at(record, catalog.frame_field)
                     if isinstance(url, str) and url.strip():
                         return url
-        raise ValueError(f"the {source} catalog names no camera with id {camera_id!r}")
+        raise RefusalError(
+            "UNKNOWN_CAMERA",
+            f"the {source} catalog names no camera with id {camera_id!r}",
+        )

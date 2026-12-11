@@ -53,7 +53,7 @@ Governing spec: [spec.md](spec.md). Plan: [plan.md](plan.md).
 
 ## Decisions
 
-- D-1: The contract codes `UNKNOWN_SOURCE`, `BAD_CAMERA_ID` and `UNKNOWN_CAMERA` document the refusals. The wire carries -32602 `Invalid params` with the `ValueError` text. Mapping codes onto errors belongs to scion-sdk, so this spec adds no custom error type.
+- D-1: The contract codes `UNKNOWN_SOURCE`, `BAD_CAMERA_ID` and `UNKNOWN_CAMERA` document the refusals. The wire carries -32602 `Invalid params` with the `ValueError` text. Mapping codes onto errors belongs to scion-sdk, so this spec adds no custom error type. (Superseded by CONN-PUBLIC-CAMERAS-MCP-R005: SDK 0.16 ships `RefusalError`, so the three declared refusals now ride the typed-refusal exception and carry their codes.)
 - D-2: The cross-repo rows stay cited as written. The `contract-coverage` gate and the cross-repo index check them once the index is available.
 
 ## Alternatives
