@@ -1,0 +1,3 @@
+# The recorded feed fixture is a binary artifact: declared binary so diffs
+# carry its name, never its bytes.
+tests/fixtures/wsdot-cameras-recorded.bin binary
