@@ -72,3 +72,4 @@ Governing spec: [spec.md](spec.md). Plan: [plan.md](plan.md).
 - R-3: `spec.md` and `plan.md` named an internal frame product and stated that a resolver accepts twenty classes; the installed scion-sdk has no such module. Both are removed. Closed by: CONN-PUBLIC-CAMERAS-MCP-R002
 - R-4: `requirements.md` quoted courtesy lines for the three catalogs; neither the code nor the README holds them. They are removed. Closed by: CONN-PUBLIC-CAMERAS-MCP-R002
 R-5: The cited cross-repo rows `MEDULLA-GEOSPATIAL-*` and `SCION-SOURCE-INGEST-*` are absent from the local medulla and scion-sdk spec trees, and the installed scion-sdk has no `geospatial` module. Closed by: decided D-2
+- The hosting rule and the digest reference implementation are owned in pipelines (PIPE-PAGES-R071): CONN-PUBLIC-CAMERAS-MCP-R006 and CONN-PUBLIC-CAMERAS-MCP-R007 consume them by reference; this connector commits the scene sources, the digest record and the README embed.
