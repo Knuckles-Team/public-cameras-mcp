@@ -6,6 +6,9 @@
 
 > MCP connector for the public-camera catalogs.
 
+**Narrated overview:** [watch the video (about a minute)](https://github.com/Knuckles-Team/public-cameras-mcp/releases/download/video-0.1.0/final.mp4) ·
+[poster frame](https://github.com/Knuckles-Team/public-cameras-mcp/releases/download/video-0.1.0/poster.png)
+
 ## Overview
 
 The SDK serves everything over MCP: tools, prompts, skills, ontology resources and the data-source declaration (`connector://resources`).
